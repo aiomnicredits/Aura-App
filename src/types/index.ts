@@ -29,9 +29,9 @@ export interface Employee {
   avatarUrl: string
   faceRegistered: boolean
   joinDate: string
-  baseSalary: number // Monthly gross base in INR
-  shiftStart: string // "09:30"
-  shiftEnd: string // "18:30"
+  baseSalary: number
+  shiftStart: string
+  shiftEnd: string
   bankLast4: string
   panMasked: string
   leaveBalance: {
@@ -43,8 +43,8 @@ export interface Employee {
 }
 
 export interface PunchMeta {
-  timestamp: string // ISO string
-  timeDisplay: string // "09:28 AM"
+  timestamp: string
+  timeDisplay: string
   lat: number
   lng: number
   distanceMeters: number
@@ -55,7 +55,7 @@ export interface PunchMeta {
 export interface AttendanceRecord {
   id: string
   employeeId: string
-  date: string // YYYY-MM-DD
+  date: string
   status: AttendanceStatus
   checkIn?: PunchMeta
   checkOut?: PunchMeta
@@ -68,12 +68,12 @@ export interface LeaveRequest {
   id: string
   employeeId: string
   type: LeaveType
-  startDate: string // YYYY-MM-DD
-  endDate: string // YYYY-MM-DD
+  startDate: string
+  endDate: string
   days: number
   reason: string
   status: LeaveStatus
-  appliedAt: string // ISO string
+  appliedAt: string
   reviewedBy?: string
   reviewedAt?: string
   adminNote?: string
@@ -84,7 +84,7 @@ export interface ExpenseClaim {
   employeeId: string
   category: ExpenseCategory
   amount: number
-  date: string // YYYY-MM-DD
+  date: string
   title: string
   description: string
   receiptUrl: string
@@ -94,15 +94,56 @@ export interface ExpenseClaim {
   adminNote?: string
 }
 
+export type IncentiveStatus = 'Pending' | 'Approved' | 'Rejected'
+export type IncentiveFrequency = 'One-Time' | 'Recurring'
+
 export interface IncentiveEntry {
   id: string
   employeeId: string
   department: Department
-  date: string // YYYY-MM-DD
-  label: string // e.g., "AI Calling Flow v2 Shipped" or "18 Qualified Bookings"
-  metricValue: string // e.g., "2 Milestones" or "18 Calls Closed"
-  amount: number // INR
+  date: string
+  category: string
+  label: string
+  metricValue: string
+  amount: number
   type: 'Bonus' | 'Daily Target' | 'Commission'
+  frequency: IncentiveFrequency
+  status: IncentiveStatus
+}
+
+export type LoanType = 'Loan' | 'Salary Advance'
+export type LoanStatus = 'Pending' | 'Approved' | 'Rejected' | 'Completed'
+export type EmiStatus = 'Paid' | 'Deducted' | 'Upcoming'
+
+export interface EmiInstallment {
+  installmentNumber: number
+  monthKey: string // "YYYY-MM"
+  monthLabel: string // "Dec 2026"
+  emiAmount: number
+  principalDeducted: number
+  remainingBalance: number
+  status: EmiStatus
+  paidAt?: string
+}
+
+export interface LoanRecord {
+  id: string
+  employeeId: string
+  type: LoanType
+  requestedAmount: number
+  approvedAmount: number
+  tenureMonths: number
+  startMonth: string // "YYYY-MM"
+  reason: string
+  status: LoanStatus
+  requestedAt: string
+  reviewedBy?: string
+  reviewedAt?: string
+  adminNote?: string
+  emiAmount: number
+  paidAmount: number
+  remainingBalance: number
+  schedule: EmiInstallment[]
 }
 
 export interface OfficeSettings {
@@ -111,13 +152,21 @@ export interface OfficeSettings {
   officeAddress: string
   lat: number
   lng: number
-  allowedRadiusMeters: number // 50m - 100m (and configurable up to 200m if needed)
-  shiftStart: string // "09:30"
-  shiftEnd: string // "18:30"
-  gracePeriodMinutes: number // 15
-  halfDayCutoffMinutes: number // 120 mins late or < 270 mins worked
-  lateMarksPerHalfDayDeduction: number // e.g., 3 late marks = 0.5 day salary deduction
-  workingDaysPerMonth: number // e.g., 26
+  allowedRadiusMeters: number
+  shiftStart: string
+  shiftEnd: string
+  gracePeriodMinutes: number
+  halfDayCutoffMinutes: number
+  lateMarksPerHalfDayDeduction: number
+  workingDaysPerMonth: number
+}
+
+export interface ActiveEmiLine {
+  loanId: string
+  label: string
+  amount: number
+  installmentNumber: number
+  tenureMonths: number
 }
 
 export interface PayrollSummary {
@@ -134,10 +183,13 @@ export interface PayrollSummary {
   hraAllowance: number
   specialAllowance: number
   incentivesTotal: number
+  pendingIncentivesTotal: number
   grossEarnings: number
   lateDeduction: number
   halfDayDeduction: number
   unpaidLeaveDeduction: number
+  loanEmiDeduction: number
+  activeEmiLines: ActiveEmiLine[]
   pfTaxDeduction: number
   totalDeductions: number
   netPayable: number
@@ -160,7 +212,8 @@ export interface AppState {
   leaves: LeaveRequest[]
   expenses: ExpenseClaim[]
   incentives: IncentiveEntry[]
+  loans: LoanRecord[]
   settings: OfficeSettings
-  simulatedDistanceMeters: number // Used for instant geo-fence demo testing
+  simulatedDistanceMeters: number
   useRealGps: boolean
 }

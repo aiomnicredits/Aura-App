@@ -3,7 +3,7 @@ import { LogOut, ShieldCheck, User } from 'lucide-react'
 import { AdminDashboard } from './components/admin/AdminDashboard'
 import { AuthScreen } from './components/auth/AuthScreen'
 import { EmployeePortal } from './components/employee/EmployeeViews'
-import { CompanyLogo, ToastStack } from './components/ui/Primitives'
+import { CompanyLogo, InitialsBadge, ToastStack } from './components/ui/Primitives'
 import { AppProvider, useApp } from './context/AppContext'
 import { formatTimeWithSeconds } from './utils/calculations'
 
@@ -27,7 +27,6 @@ const AppShell: React.FC = () => {
 
   return (
     <div className="grid-backdrop min-h-screen bg-[#F4F7FB] text-[#0F172A]">
-      {/* Crisp Navy Blue Top Header Bar */}
       <header className="sticky top-0 z-40 border-b border-[#091736] bg-[#0F2557] shadow-[0_4px_14px_rgba(15,37,87,0.18)]">
         <div className="mx-auto flex h-16 max-w-[1440px] items-center justify-between gap-3 px-4 sm:px-6">
           <div className="flex items-center gap-4">
@@ -54,7 +53,6 @@ const AppShell: React.FC = () => {
           </div>
 
           <div className="flex items-center gap-2 sm:gap-3">
-            {/* Demo Role Toggle: Staff vs Admin */}
             <div
               className="flex items-center rounded-sm border border-white/25 bg-[#091736] p-0.5"
               role="group"
@@ -86,21 +84,19 @@ const AppShell: React.FC = () => {
               </button>
             </div>
 
-            <div className="hidden items-center gap-2 border-l border-white/20 pl-3 sm:flex">
-              <div className="relative">
-                <img
-                  src={currentEmployee.avatarUrl}
-                  alt={currentEmployee.name}
-                  className="h-8 w-8 rounded-sm border border-white/50 object-cover"
-                />
-                <span className="absolute -bottom-0.5 -right-0.5 h-2.5 w-2.5 rounded-full border border-[#0F2557] bg-[#16A34A]" title="Active" />
-              </div>
+            <div className="hidden items-center gap-2.5 border-l border-white/20 pl-3 sm:flex">
+              <InitialsBadge
+                name={state.activeRole === 'admin' ? 'Sirisha Rao' : currentEmployee.name}
+                size="sm"
+                inverted
+                statusDot="Present"
+              />
               <div className="hidden leading-tight lg:block">
                 <div className="text-xs font-bold text-white">
                   {state.activeRole === 'admin' ? 'Sirisha Rao' : currentEmployee.name}
                 </div>
                 <div className="font-mono text-[9.5px] uppercase text-blue-200">
-                  {state.activeRole === 'admin' ? 'Owner / Admin' : currentEmployee.department}
+                  {state.activeRole === 'admin' ? 'CEO / Owner' : currentEmployee.department}
                 </div>
               </div>
             </div>

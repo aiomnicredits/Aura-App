@@ -5,12 +5,16 @@ import type {
   ExpenseClaim,
   IncentiveEntry,
   LeaveRequest,
+  LoanRecord,
   OfficeSettings,
 } from '../types'
 import {
+  addMonthsToKey,
   generateAvatarSvg,
+  generateEmiSchedule,
   generateReceiptSvg,
   generateSelfieSvg,
+  getCurrentMonthKey,
   getOffsetDateISO,
   getTodayISO,
   offsetGpsByMeters,
@@ -52,6 +56,20 @@ export const OFFICE_PRESETS = [
   },
 ]
 
+export const IT_INCENTIVE_CATEGORIES = [
+  'Project Completion Bonus',
+  'Milestone Reward',
+  'Client Demo Incentive',
+  'On-Call Release Bonus',
+]
+
+export const NON_IT_INCENTIVE_CATEGORIES = [
+  'Daily Call-Target Incentive',
+  'Lead Conversion Bonus',
+  'Edit-Delivery Reward',
+  'Campaign Bonus',
+]
+
 export const INITIAL_EMPLOYEES: Employee[] = [
   {
     id: 'emp-1',
@@ -62,7 +80,7 @@ export const INITIAL_EMPLOYEES: Employee[] = [
     department: 'IT',
     designation: 'Senior Full-Stack & AI Calling Engineer',
     role: 'employee',
-    avatarUrl: generateAvatarSvg('AS', '#0F2557', '#13223D', 'IT • AI'),
+    avatarUrl: generateAvatarSvg('AS', '#0F2557', '#1C1912', 'IT • AI'),
     faceRegistered: true,
     joinDate: '2024-03-12',
     baseSalary: 95000,
@@ -82,7 +100,7 @@ export const INITIAL_EMPLOYEES: Employee[] = [
     department: 'IT',
     designation: 'AI Voice Agent Architect',
     role: 'employee',
-    avatarUrl: generateAvatarSvg('PN', '#16A34A', '#0E2229', 'IT • AI'),
+    avatarUrl: generateAvatarSvg('PN', '#16A34A', '#121B17', 'IT • AI'),
     faceRegistered: true,
     joinDate: '2024-06-01',
     baseSalary: 105000,
@@ -102,7 +120,7 @@ export const INITIAL_EMPLOYEES: Employee[] = [
     department: 'IT',
     designation: 'React & Automation Developer',
     role: 'employee',
-    avatarUrl: generateAvatarSvg('RK', '#0F2557', '#16203B', 'IT • DEV'),
+    avatarUrl: generateAvatarSvg('RK', '#0F2557', '#18181A', 'IT • DEV'),
     faceRegistered: true,
     joinDate: '2025-01-15',
     baseSalary: 72000,
@@ -122,7 +140,7 @@ export const INITIAL_EMPLOYEES: Employee[] = [
     department: 'IT',
     designation: 'LLM Ops & QA Engineer',
     role: 'employee',
-    avatarUrl: generateAvatarSvg('SR', '#D97706', '#162038', 'IT • OPS'),
+    avatarUrl: generateAvatarSvg('SR', '#D97706', '#1C1810', 'IT • OPS'),
     faceRegistered: true,
     joinDate: '2024-09-20',
     baseSalary: 68000,
@@ -142,7 +160,7 @@ export const INITIAL_EMPLOYEES: Employee[] = [
     department: 'Non-IT',
     designation: 'Lead Telecaller — Enterprise Sales',
     role: 'employee',
-    avatarUrl: generateAvatarSvg('KV', '#0F2557', '#152038', 'TELECALL'),
+    avatarUrl: generateAvatarSvg('KV', '#0F2557', '#1C1712', 'TELECALL'),
     faceRegistered: true,
     joinDate: '2024-02-05',
     baseSalary: 38000,
@@ -162,7 +180,7 @@ export const INITIAL_EMPLOYEES: Employee[] = [
     department: 'Non-IT',
     designation: 'Senior Video Editor & Motion Designer',
     role: 'employee',
-    avatarUrl: generateAvatarSvg('AD', '#16A34A', '#10232C', 'EDITOR'),
+    avatarUrl: generateAvatarSvg('AD', '#16A34A', '#141B19', 'EDITOR'),
     faceRegistered: true,
     joinDate: '2024-05-18',
     baseSalary: 46000,
@@ -182,7 +200,7 @@ export const INITIAL_EMPLOYEES: Employee[] = [
     department: 'Non-IT',
     designation: 'Telecaller — Outbound Growth',
     role: 'employee',
-    avatarUrl: generateAvatarSvg('VJ', '#D97706', '#151F36', 'TELECALL'),
+    avatarUrl: generateAvatarSvg('VJ', '#D97706', '#1B1610', 'TELECALL'),
     faceRegistered: true,
     joinDate: '2025-02-01',
     baseSalary: 32000,
@@ -202,7 +220,7 @@ export const INITIAL_EMPLOYEES: Employee[] = [
     department: 'Non-IT',
     designation: 'Content Editor & Reels Specialist',
     role: 'employee',
-    avatarUrl: generateAvatarSvg('MI', '#0F2557', '#1A1E3B', 'EDITOR'),
+    avatarUrl: generateAvatarSvg('MI', '#0F2557', '#1B161A', 'EDITOR'),
     faceRegistered: true,
     joinDate: '2024-11-11',
     baseSalary: 42000,
@@ -222,7 +240,7 @@ export const INITIAL_EMPLOYEES: Employee[] = [
     department: 'Non-IT',
     designation: 'Client Calling Executive',
     role: 'employee',
-    avatarUrl: generateAvatarSvg('AM', '#DC2626', '#231729', 'TELECALL'),
+    avatarUrl: generateAvatarSvg('AM', '#DC2626', '#1D1414', 'TELECALL'),
     faceRegistered: true,
     joinDate: '2025-03-01',
     baseSalary: 30000,
@@ -242,7 +260,7 @@ export const INITIAL_EMPLOYEES: Employee[] = [
     department: 'IT',
     designation: 'Founder & Managing Director',
     role: 'admin',
-    avatarUrl: generateAvatarSvg('SR', '#1E3A8A', '#14223E', 'OWNER'),
+    avatarUrl: generateAvatarSvg('SR', '#1E3A8A', '#1C1910', 'OWNER'),
     faceRegistered: true,
     joinDate: '2022-01-10',
     baseSalary: 180000,
@@ -289,7 +307,6 @@ export function buildInitialAttendance(): AttendanceRecord[] {
   const today = getTodayISO()
   const records: AttendanceRecord[] = []
 
-  // Today's live snapshot (all employees represented)
   const todaySpecs: Array<{
     empIndex: number
     status: AttendanceRecord['status']
@@ -361,7 +378,6 @@ export function buildInitialAttendance(): AttendanceRecord[] {
     records.push(rec)
   })
 
-  // Past 6 working days history for rich analytics & payroll math
   for (let offset = -1; offset >= -6; offset--) {
     const date = getOffsetDateISO(offset)
     INITIAL_EMPLOYEES.forEach((emp, i) => {
@@ -573,99 +589,232 @@ export const INITIAL_EXPENSES: ExpenseClaim[] = [
 ]
 
 export const INITIAL_INCENTIVES: IncentiveEntry[] = [
-  // IT Staff Incentives (sprints, AI calling pipelines, zero-bug deploys)
+  // IT Staff Incentives
   {
     id: 'inc-1',
     employeeId: 'emp-1',
     department: 'IT',
-    date: getOffsetDateISO(-1),
+    date: getTodayISO(),
+    category: 'Project Completion Bonus',
     label: 'AI Calling Latency Cut (-42%)',
     metricValue: 'Sprint Milestone #14',
     amount: 8500,
     type: 'Bonus',
+    frequency: 'One-Time',
+    status: 'Approved',
   },
   {
     id: 'inc-2',
     employeeId: 'emp-1',
     department: 'IT',
     date: getOffsetDateISO(-4),
+    category: 'Milestone Reward',
     label: 'On-Call Night Release Bonus',
     metricValue: '2 Prod Deploys',
     amount: 3000,
-    type: 'Daily Target',
+    type: 'Bonus',
+    frequency: 'One-Time',
+    status: 'Approved',
   },
   {
     id: 'inc-3',
+    employeeId: 'emp-1',
+    department: 'IT',
+    date: getTodayISO(),
+    category: 'Client Demo Incentive',
+    label: 'FinTech Voice Bot Live Demo',
+    metricValue: 'Sign-off Pending',
+    amount: 4000,
+    type: 'Bonus',
+    frequency: 'One-Time',
+    status: 'Pending',
+  },
+  {
+    id: 'inc-4',
     employeeId: 'emp-2',
     department: 'IT',
     date: getOffsetDateISO(-2),
+    category: 'Project Completion Bonus',
     label: 'Telugu & Hindi Voice Bot Launch',
     metricValue: '98.4% Intent Accuracy',
     amount: 12000,
     type: 'Bonus',
+    frequency: 'One-Time',
+    status: 'Approved',
   },
   {
-    id: 'inc-4',
+    id: 'inc-5',
     employeeId: 'emp-3',
     department: 'IT',
     date: getOffsetDateISO(-3),
+    category: 'Milestone Reward',
     label: 'CRM Webhook Automation Shipped',
     metricValue: 'Zero Regression',
     amount: 4500,
     type: 'Bonus',
+    frequency: 'One-Time',
+    status: 'Approved',
   },
-  // Non-IT Staff Incentives (telecaller conversions, video edits delivered)
-  {
-    id: 'inc-5',
-    employeeId: 'emp-5',
-    department: 'Non-IT',
-    date: getTodayISO(),
-    label: 'Enterprise Demo Bookings',
-    metricValue: '14 Qualified Leads',
-    amount: 4200,
-    type: 'Commission',
-  },
+  // Non-IT Staff Incentives
   {
     id: 'inc-6',
     employeeId: 'emp-5',
     department: 'Non-IT',
+    date: getTodayISO(),
+    category: 'Lead Conversion Bonus',
+    label: 'Enterprise Demo Bookings',
+    metricValue: '14 Qualified Leads',
+    amount: 4200,
+    type: 'Commission',
+    frequency: 'Recurring',
+    status: 'Approved',
+  },
+  {
+    id: 'inc-7',
+    employeeId: 'emp-5',
+    department: 'Non-IT',
     date: getOffsetDateISO(-2),
+    category: 'Daily Call-Target Incentive',
     label: 'Daily Calling Target Streak',
     metricValue: '120+ Calls / Day (x5)',
     amount: 2500,
     type: 'Daily Target',
+    frequency: 'Recurring',
+    status: 'Approved',
   },
   {
-    id: 'inc-7',
+    id: 'inc-8',
     employeeId: 'emp-6',
     department: 'Non-IT',
     date: getOffsetDateISO(-1),
+    category: 'Edit-Delivery Reward',
     label: 'High-Retention Reel Batch',
     metricValue: '9 Edits Delivered',
     amount: 3600,
     type: 'Daily Target',
-  },
-  {
-    id: 'inc-8',
-    employeeId: 'emp-7',
-    department: 'Non-IT',
-    date: getOffsetDateISO(-1),
-    label: 'Outbound Conversion Bonus',
-    metricValue: '6 Closures',
-    amount: 3000,
-    type: 'Commission',
+    frequency: 'One-Time',
+    status: 'Approved',
   },
   {
     id: 'inc-9',
+    employeeId: 'emp-7',
+    department: 'Non-IT',
+    date: getTodayISO(),
+    category: 'Lead Conversion Bonus',
+    label: 'Outbound Closure Bonus',
+    metricValue: '6 Closures',
+    amount: 3000,
+    type: 'Commission',
+    frequency: 'One-Time',
+    status: 'Pending',
+  },
+  {
+    id: 'inc-10',
     employeeId: 'emp-8',
     department: 'Non-IT',
     date: getOffsetDateISO(-3),
+    category: 'Edit-Delivery Reward',
     label: 'Viral Campaign Edit Bonus',
     metricValue: '250K+ Organic Views',
     amount: 2800,
     type: 'Bonus',
+    frequency: 'One-Time',
+    status: 'Approved',
   },
 ]
+
+export function buildInitialLoans(): LoanRecord[] {
+  const curMonth = getCurrentMonthKey()
+  const twoMonthsAgo = addMonthsToKey(curMonth, -2)
+  const oneMonthAgo = addMonthsToKey(curMonth, -1)
+  const fourMonthsAgo = addMonthsToKey(curMonth, -4)
+  const nextMonth = addMonthsToKey(curMonth, 1)
+
+  const aaravSched = generateEmiSchedule(60000, 6, twoMonthsAgo, 2)
+  const karthikSched = generateEmiSchedule(24000, 4, oneMonthAgo, 1)
+  const ananyaSched = generateEmiSchedule(18000, 3, fourMonthsAgo, 3)
+
+  return [
+    {
+      id: 'ln-101',
+      employeeId: 'emp-1',
+      type: 'Loan',
+      requestedAmount: 60000,
+      approvedAmount: 60000,
+      tenureMonths: 6,
+      startMonth: twoMonthsAgo,
+      reason: 'Home appliance upgrade & family relocation deposit.',
+      status: 'Approved',
+      requestedAt: new Date(Date.now() - 62 * 86400 * 1000).toISOString(),
+      reviewedBy: 'Sirisha Rao',
+      reviewedAt: new Date(Date.now() - 60 * 86400 * 1000).toISOString(),
+      adminNote: 'Approved at 0% interest; auto-deducted from monthly payroll.',
+      ...aaravSched,
+    },
+    {
+      id: 'ln-102',
+      employeeId: 'emp-5',
+      type: 'Salary Advance',
+      requestedAmount: 24000,
+      approvedAmount: 24000,
+      tenureMonths: 4,
+      startMonth: oneMonthAgo,
+      reason: 'Medical checkup expenses for parents.',
+      status: 'Approved',
+      requestedAt: new Date(Date.now() - 32 * 86400 * 1000).toISOString(),
+      reviewedBy: 'Sirisha Rao',
+      reviewedAt: new Date(Date.now() - 30 * 86400 * 1000).toISOString(),
+      ...karthikSched,
+    },
+    {
+      id: 'ln-103',
+      employeeId: 'emp-3',
+      type: 'Loan',
+      requestedAmount: 45000,
+      approvedAmount: 0,
+      tenureMonths: 5,
+      startMonth: nextMonth,
+      reason: 'MacBook M-series laptop battery & display service.',
+      status: 'Pending',
+      requestedAt: new Date(Date.now() - 6 * 3600 * 1000).toISOString(),
+      emiAmount: 9000,
+      paidAmount: 0,
+      remainingBalance: 0,
+      schedule: [],
+    },
+    {
+      id: 'ln-104',
+      employeeId: 'emp-7',
+      type: 'Salary Advance',
+      requestedAmount: 15000,
+      approvedAmount: 0,
+      tenureMonths: 3,
+      startMonth: nextMonth,
+      reason: 'Rent deposit advance for new accommodation.',
+      status: 'Pending',
+      requestedAt: new Date(Date.now() - 14 * 3600 * 1000).toISOString(),
+      emiAmount: 5000,
+      paidAmount: 0,
+      remainingBalance: 0,
+      schedule: [],
+    },
+    {
+      id: 'ln-105',
+      employeeId: 'emp-6',
+      type: 'Salary Advance',
+      requestedAmount: 18000,
+      approvedAmount: 18000,
+      tenureMonths: 3,
+      startMonth: fourMonthsAgo,
+      reason: 'Personal camera gimbal equipment.',
+      status: 'Completed',
+      requestedAt: new Date(Date.now() - 125 * 86400 * 1000).toISOString(),
+      reviewedBy: 'Sirisha Rao',
+      reviewedAt: new Date(Date.now() - 120 * 86400 * 1000).toISOString(),
+      ...ananyaSched,
+    },
+  ]
+}
 
 export function createInitialState(): AppState {
   return {
@@ -677,6 +826,7 @@ export function createInitialState(): AppState {
     leaves: INITIAL_LEAVES,
     expenses: INITIAL_EXPENSES,
     incentives: INITIAL_INCENTIVES,
+    loans: buildInitialLoans(),
     settings: DEFAULT_OFFICE_SETTINGS,
     simulatedDistanceMeters: 28,
     useRealGps: false,

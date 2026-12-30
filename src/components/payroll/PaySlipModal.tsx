@@ -118,7 +118,7 @@ export const PaySlipModal: React.FC<PaySlipModalProps> = ({
           {/* Earnings vs Deductions */}
           <div className="grid grid-cols-1 divide-y divide-[#E2E8F0] sm:grid-cols-2 sm:divide-x sm:divide-y-0">
             <div className="p-5">
-              <div className="mb-3 font-mono text-[10px] font-bold uppercase tracking-[0.14em] text-[#16A34A]">
+              <div className="mb-3 font-mono text-[10px] font-bold uppercase tracking-[0.14em] text-[#15803D]">
                 Earnings Breakdown
               </div>
               <div className="space-y-2 text-xs">
@@ -126,29 +126,41 @@ export const PaySlipModal: React.FC<PaySlipModalProps> = ({
                 <Row label="HRA Allowance (24%)" value={formatCurrency(payroll.hraAllowance)} />
                 <Row label="Special Allowance" value={formatCurrency(payroll.specialAllowance)} />
                 <Row
-                  label={`${employee.department} Incentives`}
+                  label="Performance Incentive / Bonus"
                   value={formatCurrency(payroll.incentivesTotal)}
-                  accent="text-[#1E3A8A]"
+                  accent="text-[#15803D]"
                 />
                 <div className="flex items-center justify-between border-t border-[#CBD5E1] pt-2.5 font-bold">
                   <span className="text-[#0F172A]">Gross Earnings</span>
-                  <span className="font-mono text-[#16A34A]">{formatCurrency(payroll.grossEarnings)}</span>
+                  <span className="font-mono text-[#15803D]">{formatCurrency(payroll.grossEarnings)}</span>
                 </div>
               </div>
             </div>
 
             <div className="p-5">
-              <div className="mb-3 font-mono text-[10px] font-bold uppercase tracking-[0.14em] text-[#DC2626]">
+              <div className="mb-3 font-mono text-[10px] font-bold uppercase tracking-[0.14em] text-[#B91C1C]">
                 Deductions
               </div>
               <div className="space-y-2 text-xs">
                 <Row label="Late-Mark Penalty" value={formatCurrency(payroll.lateDeduction)} />
                 <Row label="Half-Day Deduction" value={formatCurrency(payroll.halfDayDeduction)} />
                 <Row label="Unpaid Absence" value={formatCurrency(payroll.unpaidLeaveDeduction)} />
+                {payroll.activeEmiLines.length > 0 ? (
+                  payroll.activeEmiLines.map((line) => (
+                    <Row
+                      key={line.loanId}
+                      label={line.label}
+                      value={formatCurrency(line.amount)}
+                      accent="text-[#B91C1C]"
+                    />
+                  ))
+                ) : (
+                  <Row label="Loan EMI Deduction" value={formatCurrency(0)} />
+                )}
                 <Row label="PF & Prof. Tax (6%)" value={formatCurrency(payroll.pfTaxDeduction)} />
                 <div className="flex items-center justify-between border-t border-[#CBD5E1] pt-2.5 font-bold">
                   <span className="text-[#0F172A]">Total Deductions</span>
-                  <span className="font-mono text-[#DC2626]">-{formatCurrency(payroll.totalDeductions)}</span>
+                  <span className="font-mono text-[#B91C1C]">-{formatCurrency(payroll.totalDeductions)}</span>
                 </div>
               </div>
             </div>

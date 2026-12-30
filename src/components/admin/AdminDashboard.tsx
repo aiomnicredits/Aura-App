@@ -13,6 +13,7 @@ import {
 } from 'recharts'
 import {
   AlertTriangle,
+  Award,
   BarChart3,
   CalendarCheck2,
   Check,
@@ -23,6 +24,7 @@ import {
   FileSpreadsheet,
   FileText,
   IndianRupee,
+  Landmark,
   LayoutDashboard,
   MapPin,
   Navigation,
@@ -57,14 +59,19 @@ import {
   downloadPayrollReport,
   downloadSalarySlipPDF,
 } from '../../utils/exports'
+import { EmployeeDirectory } from '../directory/EmployeeDirectory'
+import { FinanceHub } from '../finance/FinanceHub'
 import { GeoPinModal } from '../attendance/GeoPinModal'
 import { PaySlipModal } from '../payroll/PaySlipModal'
 import { ModalShell, StatusBadge } from '../ui/Primitives'
 
 type AdminSection =
   | 'overview'
+  | 'directory'
   | 'attendance'
   | 'leaves'
+  | 'loans'
+  | 'incentives'
   | 'payroll'
   | 'expenses'
   | 'settings'
@@ -215,7 +222,26 @@ export const AdminDashboard: React.FC = () => {
     [allPayrolls]
   )
   const totalIncentives = useMemo(
-    () => state.incentives.reduce((s, i) => s + i.amount, 0),
+    () => state.incentives.filter((i) => i.status === 'Approved').reduce((s, i) => s + i.amount, 0),
+    [state.incentives]
+  )
+  const activeLoansBalance = useMemo(
+    () =>
+      state.loans
+        .filter((l) => l.status === 'Approved')
+        .reduce((s, l) => s + l.remainingBalance, 0),
+    [state.loans]
+  )
+  const emisDueThisMonth = useMemo(
+    () => allPayrolls.reduce((s, p) => s + p.loanEmiDeduction, 0),
+    [allPayrolls]
+  )
+  const pendingLoansCount = useMemo(
+    () => state.loans.filter((l) => l.status === 'Pending').length,
+    [state.loans]
+  )
+  const pendingIncentivesCount = useMemo(
+    () => state.incentives.filter((i) => i.status === 'Pending').length,
     [state.incentives]
   )
 
@@ -282,10 +308,13 @@ export const AdminDashboard: React.FC = () => {
       employeeId: emp.id,
       department: emp.department,
       date: getTodayISO(),
+      category: incType === 'Daily Target' ? 'Daily Target Incentive' : emp.department === 'IT' ? 'Project Completion Bonus' : 'Lead Conversion Bonus',
       label: incLabel.trim(),
       metricValue: incMetric.trim() || (emp.department === 'IT' ? 'Sprint Milestone' : 'Target Achieved'),
       amount: Number(incAmount),
       type: incType,
+      frequency: 'One-Time',
+      status: 'Approved',
     })
     setIncLabel('')
     setIncMetric('')
@@ -300,12 +329,25 @@ export const AdminDashboard: React.FC = () => {
     badge?: number
   }> = [
     { id: 'overview', label: 'Overview', icon: <LayoutDashboard className="h-4 w-4" /> },
+    { id: 'directory', label: 'Directory', icon: <Users className="h-4 w-4" /> },
     { id: 'attendance', label: 'Attendance Log', icon: <ClipboardList className="h-4 w-4" /> },
     {
       id: 'leaves',
       label: 'Leave Queue',
       icon: <CalendarCheck2 className="h-4 w-4" />,
       badge: pendingLeaves.length || undefined,
+    },
+    {
+      id: 'loans',
+      label: 'Loans & EMIs',
+      icon: <Landmark className="h-4 w-4" />,
+      badge: pendingLoansCount || undefined,
+    },
+    {
+      id: 'incentives',
+      label: 'Incentives',
+      icon: <Award className="h-4 w-4" />,
+      badge: pendingIncentivesCount || undefined,
     },
     { id: 'payroll', label: 'Payroll & Slips', icon: <IndianRupee className="h-4 w-4" /> },
     {
@@ -427,6 +469,66 @@ export const AdminDashboard: React.FC = () => {
                   <div className="mt-1 font-mono text-[10px] text-[#64748B]">{kpi.sub}</div>
                 </div>
               ))}
+            </div>
+
+            {/* 3 New Finance KPI Cards: Loans, EMIs, Incentives */}
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+              <button
+                type="button"
+                onClick={() => setSection('loans')}
+                className="cred-card cred-card-interactive rounded-sm border-l-4 border-l-[#DC2626] p-4 text-left"
+              >
+                <div className="flex items-center justify-between">
+                  <span className="font-mono text-[9.5px] font-bold uppercase tracking-wider text-[#64748B]">
+                    Active Loans Balance
+                  </span>
+                  <Landmark className="h-4 w-4 text-[#DC2626]" />
+                </div>
+                <div className="mt-1.5 font-display text-2xl font-bold text-[#B91C1C]">
+                  {formatCurrency(activeLoansBalance)}
+                </div>
+                <div className="mt-1 font-mono text-[10px] text-[#64748B]">
+                  {pendingLoansCount} pending request(s) → Manage
+                </div>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setSection('loans')}
+                className="cred-card cred-card-interactive rounded-sm border-l-4 border-l-[#0F2557] p-4 text-left"
+              >
+                <div className="flex items-center justify-between">
+                  <span className="font-mono text-[9.5px] font-bold uppercase tracking-wider text-[#64748B]">
+                    EMIs Due This Month
+                  </span>
+                  <IndianRupee className="h-4 w-4 text-[#0F2557]" />
+                </div>
+                <div className="mt-1.5 font-display text-2xl font-bold text-[#0F2557]">
+                  {formatCurrency(emisDueThisMonth)}
+                </div>
+                <div className="mt-1 font-mono text-[10px] text-[#64748B]">
+                  Auto-deducted via Payroll
+                </div>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setSection('incentives')}
+                className="cred-card cred-card-interactive rounded-sm border-l-4 border-l-[#16A34A] p-4 text-left"
+              >
+                <div className="flex items-center justify-between">
+                  <span className="font-mono text-[9.5px] font-bold uppercase tracking-wider text-[#64748B]">
+                    Total Incentives Awarded (This Mo.)
+                  </span>
+                  <Award className="h-4 w-4 text-[#16A34A]" />
+                </div>
+                <div className="mt-1.5 font-display text-2xl font-bold text-[#15803D]">
+                  +{formatCurrency(totalIncentives)}
+                </div>
+                <div className="mt-1 font-mono text-[10px] text-[#64748B]">
+                  {pendingIncentivesCount} pending approval(s) → View
+                </div>
+              </button>
             </div>
 
             {/* Actionable Alerts Bar */}
@@ -943,6 +1045,7 @@ export const AdminDashboard: React.FC = () => {
                       <th className="px-4 py-3">Base</th>
                       <th className="px-4 py-3">Incentives</th>
                       <th className="px-4 py-3">Att. Summary</th>
+                      <th className="px-4 py-3">Loan EMI</th>
                       <th className="px-4 py-3">Deductions</th>
                       <th className="px-4 py-3">Net Payable</th>
                       <th className="px-4 py-3 text-right">Pay Slip</th>
@@ -968,6 +1071,9 @@ export const AdminDashboard: React.FC = () => {
                         </td>
                         <td className="px-4 py-3 font-mono text-[10.5px] text-[#475569]">
                           P:{p.presentDays} • L:{p.lateMarks} • HD:{p.halfDays} • A:{p.unpaidAbsentDays}
+                        </td>
+                        <td className="px-4 py-3 font-mono font-bold text-[#B91C1C]">
+                          {p.loanEmiDeduction > 0 ? `-${formatCurrency(p.loanEmiDeduction)}` : '—'}
                         </td>
                         <td className="px-4 py-3 font-mono text-[#B91C1C]">
                           -{formatCurrency(p.totalDeductions)}
@@ -1006,6 +1112,15 @@ export const AdminDashboard: React.FC = () => {
             </div>
           </div>
         )}
+
+        {/* ===== EMPLOYEE DIRECTORY ===== */}
+        {section === 'directory' && <EmployeeDirectory />}
+
+        {/* ===== LOANS & EMIs ===== */}
+        {section === 'loans' && <FinanceHub key="admin-loans" mode="admin" initialSubTab="loans" />}
+
+        {/* ===== INCENTIVES ===== */}
+        {section === 'incentives' && <FinanceHub key="admin-inc" mode="admin" initialSubTab="incentives" />}
 
         {/* ===== EXPENSES ===== */}
         {section === 'expenses' && (

@@ -32,7 +32,6 @@ export const AuraWorksMark: React.FC<{ size?: number; inverted?: boolean }> = ({
           )}
         </linearGradient>
       </defs>
-      {/* Rounded architectural shield tile */}
       <rect
         x="1"
         y="1"
@@ -43,7 +42,6 @@ export const AuraWorksMark: React.FC<{ size?: number; inverted?: boolean }> = ({
         stroke={inverted ? '#93C5FD' : '#091736'}
         strokeWidth="2"
       />
-      {/* Subtle precision orbital ring */}
       <circle
         cx="32"
         cy="32"
@@ -54,12 +52,10 @@ export const AuraWorksMark: React.FC<{ size?: number; inverted?: boolean }> = ({
         strokeWidth="1.5"
         strokeDasharray="4 4"
       />
-      {/* Sculpted geometric A-peak monogram */}
       <path
         d="M32 14L16.5 48.5h7.2l3.1-7.4h10.4l3.1 7.4h7.2L32 14zm-2.6 21.3L32 28.9l2.6 6.4h-5.2z"
         fill={inverted ? '#0F2557' : '#FFFFFF'}
       />
-      {/* Subtle lower crossbar accent representing W-horizon */}
       <path
         d="M21.5 44.2l5.2-4.6 5.3 4.6 5.3-4.6 5.2 4.6"
         fill="none"
@@ -69,7 +65,6 @@ export const AuraWorksMark: React.FC<{ size?: number; inverted?: boolean }> = ({
         strokeLinejoin="round"
         opacity="0.88"
       />
-      {/* Active Green pulse dot */}
       <circle
         cx="49"
         cy="15"
@@ -104,7 +99,7 @@ export const CompanyLogo: React.FC<{ compact?: boolean; lightText?: boolean }> =
             className={`rounded-[2px] px-1 py-[1px] font-mono text-[8px] font-bold uppercase tracking-wider ${
               lightText
                 ? 'bg-white/15 text-blue-100'
-                : 'bg-[#EFF6FF] text-[#1D4ED8] border border-[#BFDBFE]'
+                : 'border border-[#BFDBFE] bg-[#EFF6FF] text-[#1D4ED8]'
             }`}
           >
             PRO
@@ -115,26 +110,86 @@ export const CompanyLogo: React.FC<{ compact?: boolean; lightText?: boolean }> =
             lightText ? 'text-blue-200' : 'text-[#64748B]'
           }`}
         >
-          Workforce • HRM • Payroll
+          HRM • Finance • Payroll
         </div>
       </div>
     )}
   </div>
 )
 
+export function getInitials(name: string): string {
+  const parts = name.trim().split(/\s+/).filter(Boolean)
+  if (parts.length === 0) return 'AW'
+  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase()
+  return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase()
+}
+
+export const InitialsBadge: React.FC<{
+  name: string
+  size?: 'sm' | 'md' | 'lg'
+  accent?: 'navy' | 'emerald' | 'amber' | 'crimson'
+  statusDot?: 'Present' | 'Late' | 'Half-Day' | 'On Leave' | 'Absent'
+  inverted?: boolean
+}> = ({ name, size = 'md', accent = 'navy', statusDot, inverted = false }) => {
+  const sizeClass = {
+    sm: 'h-9 w-9 text-xs',
+    md: 'h-11 w-11 text-sm',
+    lg: 'h-16 w-16 text-xl',
+  }[size]
+  const toneClass = inverted
+    ? 'border-white/50 bg-white text-[#0F2557]'
+    : {
+        navy: 'border-[#BFDBFE] bg-gradient-to-br from-[#EFF6FF] to-[#DBEAFE] text-[#0F2557]',
+        emerald: 'border-[#86EFAC] bg-gradient-to-br from-[#F0FDF4] to-[#DCFCE7] text-[#15803D]',
+        amber: 'border-[#FCD34D] bg-gradient-to-br from-[#FFFBEB] to-[#FEF3C7] text-[#B45309]',
+        crimson: 'border-[#FCA5A5] bg-gradient-to-br from-[#FEF2F2] to-[#FEE2E2] text-[#B91C1C]',
+      }[accent]
+  const dotColor = statusDot
+    ? {
+        Present: 'bg-[#16A34A]',
+        Late: 'bg-[#D97706]',
+        'Half-Day': 'bg-[#D97706]',
+        'On Leave': 'bg-[#6366F1]',
+        Absent: 'bg-[#DC2626]',
+      }[statusDot]
+    : null
+
+  return (
+    <div
+      className={`relative flex shrink-0 items-center justify-center rounded-sm border font-display font-bold tracking-wider shadow-[0_2px_0_rgba(15,37,87,0.08)] select-none ${sizeClass} ${toneClass}`}
+    >
+      {getInitials(name)}
+      {dotColor && (
+        <span
+          className={`absolute -bottom-1 -right-1 h-3 w-3 rounded-full border-2 ${
+            inverted ? 'border-[#0F2557]' : 'border-white'
+          } ${dotColor}`}
+          title={statusDot}
+        />
+      )}
+    </div>
+  )
+}
+
 const STATUS_STYLES: Record<string, string> = {
   Present: 'border-[#86EFAC] bg-[#DCFCE7] text-[#15803D]',
   Active: 'border-[#86EFAC] bg-[#DCFCE7] text-[#15803D]',
   Approved: 'border-[#86EFAC] bg-[#DCFCE7] text-[#15803D]',
+  Paid: 'border-[#86EFAC] bg-[#DCFCE7] text-[#15803D]',
+  Deducted: 'border-[#86EFAC] bg-[#DCFCE7] text-[#15803D]',
+  Completed: 'border-[#93C5FD] bg-[#DBEAFE] text-[#1E3A8A]',
   Reimbursed: 'border-[#93C5FD] bg-[#DBEAFE] text-[#1E3A8A]',
   Late: 'border-[#FCD34D] bg-[#FEF3C7] text-[#B45309]',
   Pending: 'border-[#FCD34D] bg-[#FEF3C7] text-[#B45309]',
+  Upcoming: 'border-[#BFDBFE] bg-[#EFF6FF] text-[#1E40AF]',
   'Half-Day': 'border-[#FDBA74] bg-[#FFEDD5] text-[#C2410C]',
   Absent: 'border-[#FCA5A5] bg-[#FEE2E2] text-[#B91C1C]',
   Rejected: 'border-[#FCA5A5] bg-[#FEE2E2] text-[#B91C1C]',
   'On Leave': 'border-[#C7D2FE] bg-[#E0E7FF] text-[#3730A3]',
   IT: 'border-[#BFDBFE] bg-[#EFF6FF] text-[#0F2557]',
   'Non-IT': 'border-[#99F6E4] bg-[#F0FDFA] text-[#0F766E]',
+  'One-Time': 'border-[#CBD5E1] bg-[#F1F5F9] text-[#334155]',
+  Recurring: 'border-[#93C5FD] bg-[#DBEAFE] text-[#0F2557]',
 }
 
 export const StatusBadge: React.FC<{ label: string; dot?: boolean; className?: string }> = ({

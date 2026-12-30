@@ -10,16 +10,18 @@ import {
   FileText,
   Flame,
   Home,
+  Landmark,
   Lock,
   LogIn,
   LogOut,
   MapPin,
+  MoreHorizontal,
   Plus,
   Receipt,
   ShieldCheck,
   TrendingUp,
   Upload,
-  UserCheck,
+  Users,
   Wallet,
 } from 'lucide-react'
 import { useApp } from '../../context/AppContext'
@@ -36,13 +38,22 @@ import {
   offsetGpsByMeters,
 } from '../../utils/calculations'
 import { downloadSalarySlipPDF } from '../../utils/exports'
+import { EmployeeDirectory } from '../directory/EmployeeDirectory'
+import { FinanceHub } from '../finance/FinanceHub'
 import { GeoPinModal } from '../attendance/GeoPinModal'
 import { OfficeRadar } from '../attendance/OfficeRadar'
 import { SelfieModal } from '../attendance/SelfieModal'
 import { PaySlipModal } from '../payroll/PaySlipModal'
-import { ModalShell, StatusBadge } from '../ui/Primitives'
+import { InitialsBadge, ModalShell, StatusBadge } from '../ui/Primitives'
 
-export type EmployeeTab = 'home' | 'attendance' | 'leave' | 'expenses' | 'profile'
+export type EmployeeTab =
+  | 'home'
+  | 'attendance'
+  | 'finance'
+  | 'leave'
+  | 'expenses'
+  | 'directory'
+  | 'profile'
 
 export const EmployeePortal: React.FC = () => {
   const {
@@ -61,6 +72,8 @@ export const EmployeePortal: React.FC = () => {
   } = useApp()
 
   const [tab, setTab] = useState<EmployeeTab>('home')
+  const [financeInitialSub, setFinanceInitialSub] = useState<'loans' | 'incentives'>('loans')
+  const [moreOpen, setMoreOpen] = useState(false)
   const [liveSeconds, setLiveSeconds] = useState(0)
   const [gpsLoading, setGpsLoading] = useState(false)
   const [realCoords, setRealCoords] = useState<{ lat: number; lng: number; distance: number } | null>(null)
@@ -259,11 +272,13 @@ export const EmployeePortal: React.FC = () => {
   }
 
   const navItems: Array<{ id: EmployeeTab; label: string; icon: React.ReactNode }> = [
-    { id: 'home', label: 'Home', icon: <Home className="h-5 w-5" /> },
-    { id: 'attendance', label: 'Attend', icon: <MapPin className="h-5 w-5" /> },
-    { id: 'leave', label: 'Leave', icon: <CalendarDays className="h-5 w-5" /> },
-    { id: 'expenses', label: 'Claims', icon: <Receipt className="h-5 w-5" /> },
-    { id: 'profile', label: 'Payroll', icon: <Wallet className="h-5 w-5" /> },
+    { id: 'home', label: 'Home', icon: <Home className="h-4 w-4" /> },
+    { id: 'attendance', label: 'Attend', icon: <MapPin className="h-4 w-4" /> },
+    { id: 'finance', label: 'Finance', icon: <Landmark className="h-4 w-4" /> },
+    { id: 'leave', label: 'Leave', icon: <CalendarDays className="h-4 w-4" /> },
+    { id: 'expenses', label: 'Claims', icon: <Receipt className="h-4 w-4" /> },
+    { id: 'directory', label: 'Directory', icon: <Users className="h-4 w-4" /> },
+    { id: 'profile', label: 'Payroll', icon: <Wallet className="h-4 w-4" /> },
   ]
 
   return (
@@ -313,10 +328,11 @@ export const EmployeePortal: React.FC = () => {
           <div className="cred-card-gold relative overflow-hidden rounded-sm p-5 sm:p-6">
             <div className="flex flex-col justify-between gap-5 sm:flex-row sm:items-center">
               <div className="flex items-center gap-4">
-                <img
-                  src={currentEmployee.avatarUrl}
-                  alt={currentEmployee.name}
-                  className="h-14 w-14 rounded-sm border-2 border-[#0F2557] object-cover sm:h-16 sm:w-16"
+                <InitialsBadge
+                  name={currentEmployee.name}
+                  size="lg"
+                  accent={currentEmployee.department === 'IT' ? 'navy' : 'emerald'}
+                  statusDot={todayRecord?.status || 'Absent'}
                 />
                 <div>
                   <div className="flex flex-wrap items-center gap-2">
@@ -431,6 +447,80 @@ export const EmployeePortal: React.FC = () => {
                 {state.settings.lateMarksPerHalfDayDeduction} = 0.5 day cut
               </div>
             </div>
+          </div>
+
+          {/* Dedicated Finance & Directory Quick-Action Grid */}
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+            <button
+              type="button"
+              onClick={() => {
+                setFinanceInitialSub('loans')
+                setTab('finance')
+              }}
+              className="cred-card cred-card-interactive flex items-center gap-3 rounded-sm p-3.5 text-left"
+            >
+              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-sm bg-[#EFF6FF] text-[#0F2557]">
+                <Landmark className="h-4 w-4" />
+              </div>
+              <div className="min-w-0">
+                <div className="truncate font-display text-xs font-bold uppercase text-[#0F172A]">
+                  My Loans
+                </div>
+                <div className="font-mono text-[9.5px] text-[#64748B]">EMI &amp; Advances</div>
+              </div>
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setFinanceInitialSub('incentives')
+                setTab('finance')
+              }}
+              className="cred-card cred-card-interactive flex items-center gap-3 rounded-sm p-3.5 text-left"
+            >
+              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-sm bg-[#DCFCE7] text-[#15803D]">
+                <Award className="h-4 w-4" />
+              </div>
+              <div className="min-w-0">
+                <div className="truncate font-display text-xs font-bold uppercase text-[#0F172A]">
+                  Incentives
+                </div>
+                <div className="font-mono text-[9.5px] text-[#15803D]">
+                  +{formatCurrency(payroll.incentivesTotal)}
+                </div>
+              </div>
+            </button>
+            <button
+              type="button"
+              onClick={() => setTab('directory')}
+              className="cred-card cred-card-interactive flex items-center gap-3 rounded-sm p-3.5 text-left"
+            >
+              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-sm bg-[#EFF6FF] text-[#0F2557]">
+                <Users className="h-4 w-4" />
+              </div>
+              <div className="min-w-0">
+                <div className="truncate font-display text-xs font-bold uppercase text-[#0F172A]">
+                  Directory
+                </div>
+                <div className="font-mono text-[9.5px] text-[#64748B]">
+                  {state.employees.length} Staff
+                </div>
+              </div>
+            </button>
+            <button
+              type="button"
+              onClick={() => setTab('expenses')}
+              className="cred-card cred-card-interactive flex items-center gap-3 rounded-sm p-3.5 text-left"
+            >
+              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-sm bg-[#FEF3C7] text-[#B45309]">
+                <Receipt className="h-4 w-4" />
+              </div>
+              <div className="min-w-0">
+                <div className="truncate font-display text-xs font-bold uppercase text-[#0F172A]">
+                  Expenses
+                </div>
+                <div className="font-mono text-[9.5px] text-[#64748B]">Claims &amp; Bills</div>
+              </div>
+            </button>
           </div>
 
           {/* Quick action grid */}
@@ -966,6 +1056,14 @@ export const EmployeePortal: React.FC = () => {
         </div>
       )}
 
+      {/* ===== FINANCE HUB: LOANS, EMIs & INCENTIVES ===== */}
+      {tab === 'finance' && (
+        <FinanceHub key={financeInitialSub} mode="employee" initialSubTab={financeInitialSub} />
+      )}
+
+      {/* ===== NAME-BASED EMPLOYEE DIRECTORY ===== */}
+      {tab === 'directory' && <EmployeeDirectory />}
+
       {/* ===== TAB 4: EXPENSE CLAIMS ===== */}
       {tab === 'expenses' && (
         <div className="space-y-5 animate-fade-up">
@@ -1174,21 +1272,12 @@ export const EmployeePortal: React.FC = () => {
           {/* Luxury ID Card */}
           <div className="cred-card-gold flex flex-col justify-between gap-5 rounded-sm p-5 sm:flex-row sm:items-center">
             <div className="flex items-center gap-4">
-              <div className="relative">
-                <img
-                  src={currentEmployee.avatarUrl}
-                  alt={currentEmployee.name}
-                  className="h-20 w-20 rounded-sm border-2 border-[#0F2557] object-cover"
-                />
-                {currentEmployee.faceRegistered && (
-                  <span
-                    className="absolute -bottom-1.5 -right-1.5 flex h-6 w-6 items-center justify-center rounded-sm border border-[#16A34A] bg-[#F4F7FB] text-[#16A34A]"
-                    title="Face-ID Verified"
-                  >
-                    <UserCheck className="h-3.5 w-3.5" />
-                  </span>
-                )}
-              </div>
+              <InitialsBadge
+                name={currentEmployee.name}
+                size="lg"
+                accent={currentEmployee.department === 'IT' ? 'navy' : 'emerald'}
+                statusDot={todayRecord?.status || 'Absent'}
+              />
               <div>
                 <div className="flex flex-wrap items-center gap-2">
                   <StatusBadge label={currentEmployee.department} dot={false} />
@@ -1272,6 +1361,14 @@ export const EmployeePortal: React.FC = () => {
                     -{formatCurrency(payroll.halfDayDeduction + payroll.unpaidLeaveDeduction)}
                   </span>
                 </div>
+                {payroll.activeEmiLines.map((line) => (
+                  <div key={line.loanId} className="flex justify-between rounded-sm bg-[#FEF2F2] px-3 py-2">
+                    <span className="text-[#7F1D1D]">{line.label}</span>
+                    <span className="font-mono font-bold text-[#B91C1C]">
+                      -{formatCurrency(line.amount)}
+                    </span>
+                  </div>
+                ))}
                 <div className="flex justify-between rounded-sm bg-[#F8FAFC] px-3 py-2">
                   <span className="text-[#475569]">PF &amp; Prof. Tax Estimate (6%)</span>
                   <span className="font-mono font-bold text-[#DC2626]">
@@ -1343,10 +1440,15 @@ export const EmployeePortal: React.FC = () => {
         </div>
       )}
 
-      {/* ===== MOBILE 5-TAB BOTTOM NAVIGATION ===== */}
+      {/* ===== MOBILE 5-TAB BOTTOM NAVIGATION (with More Sheet) ===== */}
       <nav className="fixed bottom-0 left-0 right-0 z-40 border-t border-[#CBD5E1] bg-white/95 px-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] pt-1.5 backdrop-blur-lg lg:hidden">
         <div className="mx-auto grid max-w-lg grid-cols-5 gap-1">
-          {navItems.map((item) => {
+          {[
+            { id: 'home' as const, label: 'Home', icon: <Home className="h-5 w-5" /> },
+            { id: 'attendance' as const, label: 'Attend', icon: <MapPin className="h-5 w-5" /> },
+            { id: 'finance' as const, label: 'Finance', icon: <Landmark className="h-5 w-5" /> },
+            { id: 'leave' as const, label: 'Leave', icon: <CalendarDays className="h-5 w-5" /> },
+          ].map((item) => {
             const active = tab === item.id
             return (
               <button
@@ -1354,12 +1456,10 @@ export const EmployeePortal: React.FC = () => {
                 type="button"
                 onClick={() => setTab(item.id)}
                 className={`relative flex flex-col items-center justify-center gap-1 rounded-sm py-2 transition ${
-                  active ? 'text-[#1E3A8A]' : 'text-[#64748B] hover:text-[#334155]'
+                  active ? 'text-[#0F2557]' : 'text-[#64748B] hover:text-[#334155]'
                 }`}
               >
-                {active && (
-                  <span className="absolute top-0 h-0.5 w-8 bg-[#0F2557] shadow-[0_0_8px_#0F2557]" />
-                )}
+                {active && <span className="absolute top-0 h-0.5 w-8 bg-[#0F2557]" />}
                 {item.icon}
                 <span className="font-mono text-[9.5px] font-bold uppercase tracking-wider">
                   {item.label}
@@ -1367,8 +1467,61 @@ export const EmployeePortal: React.FC = () => {
               </button>
             )
           })}
+          <button
+            type="button"
+            onClick={() => setMoreOpen(true)}
+            className={`relative flex flex-col items-center justify-center gap-1 rounded-sm py-2 transition ${
+              tab === 'expenses' || tab === 'directory' || tab === 'profile'
+                ? 'text-[#0F2557]'
+                : 'text-[#64748B] hover:text-[#334155]'
+            }`}
+          >
+            {(tab === 'expenses' || tab === 'directory' || tab === 'profile') && (
+              <span className="absolute top-0 h-0.5 w-8 bg-[#0F2557]" />
+            )}
+            <MoreHorizontal className="h-5 w-5" />
+            <span className="font-mono text-[9.5px] font-bold uppercase tracking-wider">More</span>
+          </button>
         </div>
       </nav>
+
+      <ModalShell
+        open={moreOpen}
+        onClose={() => setMoreOpen(false)}
+        title="More Modules"
+        subtitle="Expenses, Team Directory & Salary Slips"
+        maxWidth="max-w-sm"
+      >
+        <div className="grid grid-cols-1 gap-2.5">
+          {[
+            { id: 'expenses' as const, label: 'Expense Claims & Receipts', icon: <Receipt className="h-4 w-4 text-[#B45309]" /> },
+            { id: 'directory' as const, label: 'Employee Directory (Profiles)', icon: <Users className="h-4 w-4 text-[#0F2557]" /> },
+            { id: 'profile' as const, label: 'My Profile & PDF Pay Slip', icon: <Wallet className="h-4 w-4 text-[#15803D]" /> },
+          ].map((entry) => (
+            <button
+              key={entry.id}
+              type="button"
+              onClick={() => {
+                setTab(entry.id)
+                setMoreOpen(false)
+              }}
+              className="cred-btn-dark flex items-center gap-3 rounded-sm px-4 py-3 text-left font-display text-xs font-bold uppercase tracking-wider"
+            >
+              {entry.icon} {entry.label}
+            </button>
+          ))}
+          <button
+            type="button"
+            onClick={() => {
+              setMoreOpen(false)
+              logout()
+            }}
+            className="flex items-center justify-center gap-2 rounded-sm border border-[#FCA5A5] bg-[#FEE2E2] px-4 py-3 font-display text-xs font-bold uppercase tracking-wider text-[#B91C1C]"
+          >
+            <LogOut className="h-4 w-4" /> Sign Out
+          </button>
+        </div>
+      </ModalShell>
 
       {/* Modals */}
       <SelfieModal

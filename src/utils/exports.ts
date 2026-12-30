@@ -174,18 +174,41 @@ export function downloadSalarySlipPDF(
       fontStyle: 'bold',
     },
     head: [['EARNINGS', 'AMOUNT', 'DEDUCTIONS', 'AMOUNT']],
-    body: [
-      ['Basic Salary (58%)', pdfCurrency(payroll.baseEarned), 'Late-Mark Deduction', pdfCurrency(payroll.lateDeduction)],
-      ['House Rent Allowance', pdfCurrency(payroll.hraAllowance), 'Half-Day Deduction', pdfCurrency(payroll.halfDayDeduction)],
-      ['Special Allowance', pdfCurrency(payroll.specialAllowance), 'Unpaid Absence', pdfCurrency(payroll.unpaidLeaveDeduction)],
-      [`${employee.department} Incentives / Bonus`, pdfCurrency(payroll.incentivesTotal), 'PF & Prof. Tax (Est.)', pdfCurrency(payroll.pfTaxDeduction)],
-      [
+    body: (() => {
+      const emiRows: Array<[string, string]> = payroll.activeEmiLines.length
+        ? payroll.activeEmiLines.map((l) => [l.label, pdfCurrency(l.amount)])
+        : [['Loan EMI Deduction', pdfCurrency(0)]]
+      const earnings: Array<[string, string]> = [
+        ['Basic Salary (58%)', pdfCurrency(payroll.baseEarned)],
+        ['House Rent Allowance', pdfCurrency(payroll.hraAllowance)],
+        ['Special Allowance', pdfCurrency(payroll.specialAllowance)],
+        ['Performance Incentive / Bonus', pdfCurrency(payroll.incentivesTotal)],
+      ]
+      const deductions: Array<[string, string]> = [
+        ['Late-Mark Deduction', pdfCurrency(payroll.lateDeduction)],
+        ['Half-Day Deduction', pdfCurrency(payroll.halfDayDeduction)],
+        ['Unpaid Absence', pdfCurrency(payroll.unpaidLeaveDeduction)],
+        ...emiRows,
+        ['PF & Prof. Tax (Est.)', pdfCurrency(payroll.pfTaxDeduction)],
+      ]
+      const maxLen = Math.max(earnings.length, deductions.length)
+      const combined: Array<Array<string | { content: string; styles: { fontStyle: 'bold'; fillColor: [number, number, number]; textColor?: [number, number, number] } }>> = []
+      for (let i = 0; i < maxLen; i++) {
+        combined.push([
+          earnings[i]?.[0] || '',
+          earnings[i]?.[1] || '',
+          deductions[i]?.[0] || '',
+          deductions[i]?.[1] || '',
+        ])
+      }
+      combined.push([
         { content: 'GROSS EARNINGS', styles: { fontStyle: 'bold', fillColor: [242, 249, 245] } },
-        { content: pdfCurrency(payroll.grossEarnings), styles: { fontStyle: 'bold', fillColor: [242, 249, 245], textColor: [16, 130, 88] } },
+        { content: pdfCurrency(payroll.grossEarnings), styles: { fontStyle: 'bold', fillColor: [242, 249, 245], textColor: [21, 128, 61] } },
         { content: 'TOTAL DEDUCTIONS', styles: { fontStyle: 'bold', fillColor: [254, 242, 242] } },
-        { content: pdfCurrency(payroll.totalDeductions), styles: { fontStyle: 'bold', fillColor: [254, 242, 242], textColor: [200, 40, 40] } },
-      ],
-    ],
+        { content: pdfCurrency(payroll.totalDeductions), styles: { fontStyle: 'bold', fillColor: [254, 242, 242], textColor: [185, 28, 28] } },
+      ])
+      return combined
+    })(),
     columnStyles: {
       1: { halign: 'right' },
       3: { halign: 'right' },
@@ -233,7 +256,7 @@ export function downloadSalarySlipPDF(
   doc.setFontSize(7.8)
   doc.setTextColor(120, 120, 120)
   doc.text(
-    'This is a computer-generated payslip issued by AuraWorks HRM & Payroll System. No signature required.',
+    'This is a computer-generated payslip issued by AuraWorks HRM, Finance & Payroll System. No signature required.',
     105,
     277,
     { align: 'center' }
@@ -367,7 +390,7 @@ export function downloadPayrollReport(
   _incentives: IncentiveEntry[],
   settings: OfficeSettings
 ) {
-  const headers = ['Code', 'Employee', 'Dept', 'Base', 'Incentives', 'Gross', 'Late/HD Ded.', 'Absent Ded.', 'PF/Tax', 'Net Payable']
+  const headers = ['Code', 'Employee', 'Dept', 'Base', 'Incentives', 'Gross', 'Late/HD Ded.', 'Loan EMI', 'Absent Ded.', 'PF/Tax', 'Net Payable']
   const rows = payrolls.map((p) => [
     p.employee.employeeCode,
     p.employee.name,
@@ -376,6 +399,7 @@ export function downloadPayrollReport(
     p.incentivesTotal,
     p.grossEarnings,
     p.lateDeduction + p.halfDayDeduction,
+    p.loanEmiDeduction,
     p.unpaidLeaveDeduction,
     p.pfTaxDeduction,
     p.netPayable,
